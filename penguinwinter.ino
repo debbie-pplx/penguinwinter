@@ -1,0 +1,229 @@
+#include <LiquidCrystal.h>
+
+// Inland / DFRobot 16x2 LCD Keypad Shield pinout
+LiquidCrystal lcd(8, 9, 4, 5, 6, 7);
+
+// Double-wide (10x8) Chubby Penguin — waddling
+byte pengL[8] = {
+  B00011, B00111, B00111, B01110,
+  B11100, B01100, B00111, B00100
+};
+byte pengR[8] = {
+  B11000, B10100, B11110, B01100,
+  B01100, B01100, B11000, B01000
+};
+
+// Double-wide (10x8) Chubby Penguin — hopping / wings up
+byte pengJumpL[8] = {
+  B00011, B00111, B10111, B11110,
+  B01100, B00111, B00100, B00000
+};
+byte pengJumpR[8] = {
+  B11000, B10100, B11110, B01101,
+  B01110, B11000, B01000, B00000
+};
+
+// Bottom-row obstacle: jagged iceberg
+byte iceberg[8] = {
+  B00100, B00110, B01110, B01111,
+  B11111, B11111, B11111, B11111
+};
+
+// Top-row obstacle: winter snowflake
+byte snowFlake[8] = {
+  B00100, B10101, B01110, B11111,
+  B01110, B10101, B00100, B00000
+};
+
+// Bonus collectible: fish (+5 points)
+byte fish[8] = {
+  B00000, B00110, B10111, B11101,
+  B10111, B00110, B00000, B00000
+};
+
+enum Btn { BTN_NONE, BTN_RIGHT, BTN_UP, BTN_DOWN, BTN_LEFT, BTN_SELECT };
+
+Btn readButton() {
+  int v = analogRead(A0);
+  if (v < 60)  return BTN_RIGHT;
+  if (v < 200) return BTN_UP;
+  if (v < 400) return BTN_DOWN;
+  if (v < 600) return BTN_LEFT;
+  if (v < 800) return BTN_SELECT;
+  return BTN_NONE;
+}
+
+const int COLS = 16;
+const int PENG_COL = 1; // occupies columns 1 and 2 (double-wide)
+
+// 0 = empty, 1 = obstacle (iceberg on row 1 / snowflake on row 0), 2 = fish (+5)
+byte lane[2][COLS];
+int playerRow = 1;
+int score = 0;
+int highScore = 0;
+bool running = false;
+int cooldown = 0;
+unsigned long lastTick = 0;
+Btn lastBtn = BTN_NONE;
+
+void clearLanes() {
+  for (int r = 0; r < 2; r++) {
+    for (int c = 0; c < COLS; c++) {
+      lane[r][c] = 0;
+    }
+  }
+}
+
+void showTitle() {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.write(byte(0));
+  lcd.write(byte(1));
+  lcd.print(" PENGUIN RUN ");
+  lcd.write(byte(6));
+  lcd.setCursor(0, 1);
+  lcd.print("UP/SEL to play!");
+}
+
+void startGame() {
+  clearLanes();
+  playerRow = 1;
+  score = 0;
+  cooldown = 2;
+  running = true;
+  lastTick = millis();
+  lcd.clear();
+}
+
+void showGameOver() {
+  running = false;
+  if (score > highScore) highScore = score;
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Brrr! Score:");
+  lcd.print(score);
+  lcd.setCursor(0, 1);
+  lcd.print("HI:");
+  lcd.print(highScore);
+  lcd.print(" SEL=Retry");
+}
+
+void drawGame() {
+  for (int r = 0; r < 2; r++) {
+    lcd.setCursor(0, r);
+    for (int c = 0; c < COLS; c++) {
+      if (r == 0 && c >= 12) continue;
+
+      if (r == playerRow && c == PENG_COL) {
+        lcd.write(playerRow == 0 ? byte(2) : byte(0));
+      } else if (r == playerRow && c == PENG_COL + 1) {
+        lcd.write(playerRow == 0 ? byte(3) : byte(1));
+      } else if (lane[r][c] == 1) {
+        lcd.write(r == 1 ? byte(4) : byte(5));
+      } else if (lane[r][c] == 2) {
+        lcd.write(byte(6));
+      } else {
+        lcd.print(' ');
+      }
+    }
+  }
+  lcd.setCursor(12, 0);
+  if (score < 1000) lcd.print(' ');
+  if (score < 100)  lcd.print(' ');
+  if (score < 10)   lcd.print(' ');
+  lcd.print(score);
+}
+
+bool checkCollisions() {
+  // Check both cells of the double-wide penguin (PENG_COL and PENG_COL + 1)
+  for (int offset = 0; offset <= 1; offset++) {
+    int col = PENG_COL + offset;
+    if (lane[playerRow][col] == 1) {
+      showGameOver();
+      return true;
+    }
+    if (lane[playerRow][col] == 2) {
+      score += 5;
+      lane[playerRow][col] = 0;
+    }
+  }
+  return false;
+}
+
+void stepWorld() {
+  for (int r = 0; r < 2; r++) {
+    for (int c = 0; c < COLS - 1; c++) {
+      lane[r][c] = lane[r][c + 1];
+    }
+    lane[r][COLS - 1] = 0;
+  }
+
+  if (cooldown > 0) {
+    cooldown--;
+  } else {
+    int roll = random(0, 10);
+    if (roll < 5) {
+      int obsRow = random(0, 2);
+      lane[obsRow][COLS - 1] = 1;
+      cooldown = random(3, 6); // extra spacing for double-wide penguin
+    } else if (roll == 5) {
+      int fishRow = random(0, 2);
+      lane[fishRow][COLS - 1] = 2;
+      cooldown = 2;
+    }
+  }
+
+  if (checkCollisions()) return;
+  score++;
+  drawGame();
+}
+
+void setup() {
+  lcd.begin(16, 2);
+  lcd.createChar(0, pengL);
+  lcd.createChar(1, pengR);
+  lcd.createChar(2, pengJumpL);
+  lcd.createChar(3, pengJumpR);
+  lcd.createChar(4, iceberg);
+  lcd.createChar(5, snowFlake);
+  lcd.createChar(6, fish);
+  randomSeed(analogRead(A5));
+  showTitle();
+}
+
+void loop() {
+  Btn b = readButton();
+
+  if (!running) {
+    if ((b == BTN_UP || b == BTN_SELECT) && lastBtn == BTN_NONE) {
+      startGame();
+      drawGame();
+    }
+    lastBtn = b;
+    delay(25);
+    return;
+  }
+
+  if (b == BTN_UP) {
+    playerRow = 0;
+  } else if (b == BTN_DOWN) {
+    playerRow = 1;
+  } else if (b == BTN_SELECT && lastBtn == BTN_NONE) {
+    playerRow = 1 - playerRow;
+  }
+  lastBtn = b;
+
+  if (checkCollisions()) {
+    delay(250);
+    return;
+  }
+
+  unsigned long speedMs = max(145UL, 330UL - (unsigned long)(score * 2));
+  if (millis() - lastTick >= speedMs) {
+    lastTick = millis();
+    stepWorld();
+  } else {
+    drawGame();
+  }
+  delay(20);
+}
