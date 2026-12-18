@@ -56,12 +56,14 @@ Btn readButton() {
 const int COLS = 16;
 const int PENG_COL = 1; // occupies columns 1 and 2 (double-wide)
 
+enum GameState { STATE_TITLE, STATE_PLAYING, STATE_GAMEOVER };
+
 // 0 = empty, 1 = obstacle (iceberg on row 1 / snowflake on row 0), 2 = fish (+5)
 byte lane[2][COLS];
 int playerRow = 1;
 int score = 0;
 int highScore = 0;
-bool running = false;
+GameState gameState = STATE_TITLE;
 int cooldown = 0;
 unsigned long lastTick = 0;
 Btn lastBtn = BTN_NONE;
@@ -109,21 +111,29 @@ void startGame() {
   score = 0;
   cooldown = 2;
   showCountdown();
-  running = true;
+  gameState = STATE_PLAYING;
   lastTick = millis();
+  lastBtn = readButton();
 }
 
 void showGameOver() {
-  running = false;
+  gameState = STATE_GAMEOVER;
   if (score > highScore) highScore = score;
+  delay(250);
   lcd.clear();
   lcd.setCursor(0, 0);
-  lcd.print("Brrr! Score:");
+  lcd.print("GAME OVER  S:");
   lcd.print(score);
   lcd.setCursor(0, 1);
   lcd.print("HI:");
   lcd.print(highScore);
-  lcd.print(" SEL=Retry");
+  lcd.setCursor(7, 1);
+  lcd.print("SEL:Retry");
+  // Wait for any held gameplay button to be released before accepting restart
+  while (readButton() != BTN_NONE) {
+    delay(20);
+  }
+  lastBtn = BTN_NONE;
 }
 
 void drawGame() {
@@ -212,8 +222,18 @@ void setup() {
 void loop() {
   Btn b = readButton();
 
-  if (!running) {
+  if (gameState == STATE_TITLE) {
     if ((b == BTN_UP || b == BTN_SELECT) && lastBtn == BTN_NONE) {
+      startGame();
+      drawGame();
+    }
+    lastBtn = b;
+    delay(25);
+    return;
+  }
+
+  if (gameState == STATE_GAMEOVER) {
+    if (b == BTN_SELECT && lastBtn == BTN_NONE) {
       startGame();
       drawGame();
     }
