@@ -85,14 +85,32 @@ void showTitle() {
   lcd.print("UP/SEL to play!");
 }
 
+void showCountdown() {
+  lcd.clear();
+  lcd.setCursor(PENG_COL, 1);
+  lcd.write(byte(0));
+  lcd.write(byte(1));
+  for (int i = 3; i >= 1; i--) {
+    lcd.setCursor(0, 0);
+    lcd.print("Get Ready!   ");
+    lcd.print(i);
+    lcd.print("  ");
+    delay(1000);
+  }
+  lcd.setCursor(0, 0);
+  lcd.print("      GO!       ");
+  delay(350);
+  lcd.clear();
+}
+
 void startGame() {
   clearLanes();
   playerRow = 1;
   score = 0;
   cooldown = 2;
+  showCountdown();
   running = true;
   lastTick = millis();
-  lcd.clear();
 }
 
 void showGameOver() {
