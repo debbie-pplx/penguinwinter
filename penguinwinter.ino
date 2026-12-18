@@ -3,7 +3,7 @@
 // Inland / DFRobot 16x2 LCD Keypad Shield pinout
 LiquidCrystal lcd(8, 9, 4, 5, 6, 7);
 
-// Double-wide (10x8) Chubby Penguin — waddling
+// Double-wide (10x8) Winter Penguin — waddling
 byte pengL[8] = {
   B00011, B00111, B00111, B01110,
   B11100, B01100, B00111, B00100
@@ -13,7 +13,7 @@ byte pengR[8] = {
   B01100, B01100, B11000, B01000
 };
 
-// Double-wide (10x8) Chubby Penguin — hopping / wings up
+// Double-wide (10x8) Winter Penguin — hopping / wings up
 byte pengJumpL[8] = {
   B00011, B00111, B10111, B11110,
   B01100, B00111, B00100, B00000

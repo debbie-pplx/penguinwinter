@@ -1,10 +1,10 @@
 # Penguin Winter
 
-A winter-themed Chubby Penguin arcade game for the Arduino UNO R3 and 16×2 LCD Keypad Shield.
+A Winter Penguin arcade game for the Arduino UNO R3 and 16×2 LCD Keypad Shield.
 
 ## Features
 
-- Double-wide (`10×8` pixel) Chubby Penguin sprite with hopping animation
+- Double-wide (`10×8` pixel) Winter Penguin sprite with hopping animation
 - Icebergs (bottom row), snowflakes (top row), and bonus fish (`+5` points)
 - Live score and session high-score tracking
 
