@@ -302,7 +302,7 @@ INLAY_T = 1.20
 # 2D regions in face_print coordinates (x, y)
 eyes_2d   = A.eyes.slice(0.1)
 cheeks_2d = A.cheeks.slice(0.1)
-mask_2d   = A.mask.slice(0.1) - eyes_2d - cheeks_2d - A.beakCS.translate((0, 33)).offset(-0.2, RND)
+mask_2d   = (P14.E(16, 14, -14, 35) + P14.E(16, 14, 14, 35)) - eyes_2d - cheeks_2d - A.beakCS.translate((0, 33)).offset(-0.2, RND)
 belly_2d  = (P14.foot_b - openings)  # white belly outline minus LCD & button holes!
 
 # Build clean non-overlapping flush-inlaid bodies in face_print frame (z = 0 on print bed)
@@ -431,6 +431,31 @@ export_multibody_3mf(OUT / '2-Face-AMS-NoGlue.3mf', [
     ('Face-Black', ams_black, '#232528'),
     ('Mask-and-Belly-White', ams_white, '#F5F5F2'),
     ('Cheeks-YellowOrange', ams_orange, '#F2A91D'),
+])
+
+# Also export FACE-UP version with the 3D orange beak printed directly onto the AMS face!
+# (Print face-up with Tree supports On build plate only — supports only touch the hidden back)
+beak_3d_on_face = P14.beak_body.translate((0, 33, -0.5))  # overlaps 0.5 mm into face front for solid weld
+# Mirror Z so exterior front (z=0) points UP (+Z), resting post tips at z=0 on print bed
+def to_face_up(s):
+    s_flip = s.mirror((0, 0, 1))
+    return s_flip.translate((0, 0, -s_flip.bounding_box()[2]))
+
+# Compute common Z shift from ams_black (tallest back posts)
+_z0_up = -ams_black.mirror((0, 0, 1)).bounding_box()[2]
+up_black  = ams_black.mirror((0, 0, 1)).translate((0, 0, _z0_up))
+up_white  = ams_white.mirror((0, 0, 1)).translate((0, 0, _z0_up))
+# Add 3D beak directly to the Yellow-Orange body (extending upward from the front face at z = _z0_up!)
+up_beak   = P14.beak_body.translate((0, 33, _z0_up - 0.5))
+up_orange = ams_orange.mirror((0, 0, 1)).translate((0, 0, _z0_up)) + up_beak
+# Subtract beak overlap from black/white so zero overlapping triangles in 3MF
+up_black  -= up_beak
+up_white  -= up_beak
+
+export_multibody_3mf(OUT / '2-Face-AMS-3D-Nose-FaceUp.3mf', [
+    ('Face-Black', up_black, '#232528'),
+    ('Mask-and-Belly-White', up_white, '#F5F5F2'),
+    ('Cheeks-and-3D-Nose-YellowOrange', up_orange, '#F2A91D'),
 ])
 
 # ============================================================================================
