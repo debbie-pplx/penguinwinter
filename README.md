@@ -22,3 +22,13 @@ arduino-cli lib install "LiquidCrystal"
 arduino-cli compile --fqbn arduino:avr:uno .
 arduino-cli upload -p /dev/cu.usbmodem11301 --fqbn arduino:avr:uno .
 ```
+
+## 3D-Printed Enclosure
+
+The printable Winter Penguin v14 enclosure lives in `enclosure/`:
+
+- `enclosure/stl/` — Ready-to-print STL files for the Bambu Lab P2S, including the tilted 3-toe feet (`6-Feet-3toe.stl`) and deeper wire-fit port lid (`9-Port-lid-wire.stl`)
+- `enclosure/cad/` — Parametric Python CAD scripts (`penguin14.py`, `feet3_build.py`, `lid_wire_build.py`, and helpers)
+- `enclosure/images/` — Render previews and 4-step visual assembly guide
+- `enclosure/START-HERE.md` — Print settings, M3 × 30 mm screw guide, and assembly notes
+
