@@ -4,7 +4,8 @@ A Winter Penguin arcade game for the Arduino UNO R3 and 16×2 LCD Keypad Shield.
 
 ## Features
 
-- Double-wide (`10×8` pixel) Winter Penguin sprite with hopping animation
+- Double-wide (`10×8` pixel) Winter Penguin sprite that keeps its shape in both rows
+- Reach `100` points to win; speed, spacing and win score are set at the top of `penguinwinter.ino`
 - Icebergs (bottom row), snowflakes (top row), and bonus fish (`+5` points)
 - Live score and session high-score tracking
 
@@ -13,7 +14,7 @@ A Winter Penguin arcade game for the Arduino UNO R3 and 16×2 LCD Keypad Shield.
 - **UP / SELECT** on the title screen: Start game
 - **UP**: Hop to the top row over icebergs
 - **DOWN**: Waddle on the bottom row under snowflakes
-- **SELECT**: Toggle rows / retry after game over
+- **SELECT**: Toggle rows / play again after a win or game over
 
 ## Build & Flash (`arduino-cli`)
 
