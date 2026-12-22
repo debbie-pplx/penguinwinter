@@ -9,6 +9,15 @@ A Winter Penguin arcade game for the Arduino UNO R3 and 16×2 LCD Keypad Shield.
 - Icebergs (bottom row), snowflakes (top row), and bonus fish (`+5` points)
 - Live score and session high-score tracking
 
+## How to play
+
+- Iceberg (bottom row): hop up to avoid it, or it's game over
+- Snowflake (top row): drop down to avoid it, or it's game over
+- Fish (either row): eat it for `+5` points
+- Reach `100` points to win
+
+The title screen rotates through these instructions, and each countdown shows an icon reminder.
+
 ## Controls
 
 - **UP / SELECT** on the title screen: Start game

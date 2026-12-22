@@ -52,6 +52,10 @@ const unsigned long START_STEP_MS = 420; // time per step at the start (higher =
 const unsigned long MIN_STEP_MS = 300;   // fastest the game ever gets
 const int MIN_GAP = 6;                   // fewest empty steps after an obstacle
 const int MAX_GAP = 8;                   // most empty steps after an obstacle
+const int FISH_CHANCE = 75;              // % chance of a bonus fish between obstacles
+
+const int TITLE_PAGES = 5;               // title + how-to-play pages
+const unsigned long PAGE_MS = 2500;      // how long each page stays up
 
 enum GameState { STATE_TITLE, STATE_PLAYING, STATE_GAMEOVER, STATE_WIN };
 
@@ -62,6 +66,9 @@ int score = 0;
 int highScore = 0;
 GameState gameState = STATE_TITLE;
 int cooldown = 0;
+int fishAt = -1; // cooldown value at which the next bonus fish appears (-1 = none)
+int titlePage = 0;
+unsigned long pageStart = 0;
 unsigned long lastTick = 0;
 Btn lastBtn = BTN_NONE;
 
@@ -73,15 +80,41 @@ void clearLanes() {
   }
 }
 
-void showTitle() {
+// Title and how-to-play pages, shown in rotation until a game starts
+void showTitlePage(int page) {
+  titlePage = page;
+  pageStart = millis();
   lcd.clear();
   lcd.setCursor(0, 0);
-  lcd.write(byte(0));
-  lcd.write(byte(1));
-  lcd.print(" PENGUIN RUN ");
-  lcd.write(byte(6));
-  lcd.setCursor(0, 1);
-  lcd.print("UP/SEL to play!");
+  if (page == 0) {
+    lcd.write(byte(0));
+    lcd.write(byte(1));
+    lcd.print(" PENGUIN RUN ");
+    lcd.write(byte(6));
+    lcd.setCursor(0, 1);
+    lcd.print("UP/SEL to play!");
+  } else if (page == 1) {
+    lcd.print("UP:   hop up");
+    lcd.setCursor(0, 1);
+    lcd.print("DOWN: drop down");
+  } else if (page == 2) {
+    lcd.write(byte(4));
+    lcd.print(" Iceberg: AVOID");
+    lcd.setCursor(0, 1);
+    lcd.write(byte(5));
+    lcd.print(" Snow:    AVOID");
+  } else if (page == 3) {
+    lcd.write(byte(6));
+    lcd.print(" Fish: EAT IT!");
+    lcd.setCursor(0, 1);
+    lcd.print("  +5 points");
+  } else {
+    lcd.print("Get ");
+    lcd.print(WIN_SCORE);
+    lcd.print(" points");
+    lcd.setCursor(0, 1);
+    lcd.print("to WIN!");
+  }
 }
 
 void showCountdown() {
@@ -89,6 +122,13 @@ void showCountdown() {
   lcd.setCursor(PENG_COL, 1);
   lcd.write(byte(0));
   lcd.write(byte(1));
+  // Icon reminder beside the penguin: what to avoid and what to eat
+  lcd.setCursor(4, 1);
+  lcd.print("NO:");
+  lcd.write(byte(4));
+  lcd.write(byte(5));
+  lcd.print("  YES:");
+  lcd.write(byte(6));
   for (int i = 3; i >= 1; i--) {
     lcd.setCursor(0, 0);
     lcd.print("Get Ready!   ");
@@ -107,6 +147,7 @@ void startGame() {
   playerRow = 1;
   score = 0;
   cooldown = 2;
+  fishAt = -1;
   showCountdown();
   gameState = STATE_PLAYING;
   lastTick = millis();
@@ -211,12 +252,18 @@ void stepWorld() {
 
   if (cooldown > 0) {
     cooldown--;
+    if (cooldown == fishAt) {
+      lane[random(0, 2)][COLS - 1] = 2;
+      fishAt = -1;
+    }
   } else {
     int roll = random(0, 10);
     if (roll < 5) {
       int obsRow = random(0, 2);
       lane[obsRow][COLS - 1] = 1;
       cooldown = random(MIN_GAP, MAX_GAP + 1);
+      // Fish sit mid-gap so there is time to grab one and still dodge
+      fishAt = (random(0, 100) < FISH_CHANCE) ? cooldown - 3 : -1;
     } else if (roll == 5) {
       int fishRow = random(0, 2);
       lane[fishRow][COLS - 1] = 2;
@@ -237,7 +284,7 @@ void setup() {
   lcd.createChar(5, snowFlake);
   lcd.createChar(6, fish);
   randomSeed(analogRead(A5));
-  showTitle();
+  showTitlePage(0);
 }
 
 void loop() {
@@ -247,6 +294,8 @@ void loop() {
     if ((b == BTN_UP || b == BTN_SELECT) && lastBtn == BTN_NONE) {
       startGame();
       drawGame();
+    } else if (millis() - pageStart >= PAGE_MS) {
+      showTitlePage((titlePage + 1) % TITLE_PAGES);
     }
     lastBtn = b;
     delay(25);
